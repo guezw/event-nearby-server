@@ -29,8 +29,9 @@ data class UserDto(
     val role: String,
     val isBlocked: Boolean,
     val createdAt: String,
-    val eventCount: Int = 0
-)
+    val eventCount: Int = 0,
+    val avatar: String? = null,
+    )
 
 @Serializable
 data class AuthResponse(val token: String, val user: UserDto)

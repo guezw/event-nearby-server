@@ -9,6 +9,7 @@ object Users : Table("users") {
     val id = integer("id").autoIncrement()
     val email = varchar("email", 255).uniqueIndex()
     val displayName = varchar("display_name", 100)
+    val avatar = text("avatar").nullable()
     val passwordHash = varchar("password_hash", 60)
     val role = varchar("role", 10).default("USER")
     val isBlocked = bool("is_blocked").default(false)

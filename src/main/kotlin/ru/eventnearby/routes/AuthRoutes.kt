@@ -16,6 +16,7 @@ import org.jetbrains.exposed.sql.update
 import ru.eventnearby.db.Events
 import ru.eventnearby.db.Users
 import ru.eventnearby.model.AuthResponse
+import ru.eventnearby.model.AvatarRequest
 import ru.eventnearby.model.LoginRequest
 import ru.eventnearby.model.RegisterRequest
 import ru.eventnearby.model.Role
@@ -125,6 +126,26 @@ fun Route.authRoutes() {
 
             call.respond(loadUserDto(current.id)!!)
         }
+
+        // Фото приходит в Base64 строкой. Лимит 60 000 символов —
+        // колонка TEXT в MySQL держит 65 535 байт, нужен запас
+        patch("/me/avatar") {
+            val current = call.requireUser()
+            val body = call.receive<AvatarRequest>()
+
+            if (body.avatar.length !in 100..60_000) {
+                throw ApiException(
+                    HttpStatusCode.BadRequest,
+                    "Некорректный размер изображения"
+                )
+            }
+
+            transaction {
+                Users.update({ Users.id eq current.id }) { it[avatar] = body.avatar }
+            }
+
+            call.respond(HttpStatusCode.NoContent)
+        }
     }
 }
 
@@ -138,6 +159,7 @@ private fun loadUserDto(id: Int): UserDto? = transaction {
         role = row[Users.role],
         isBlocked = row[Users.isBlocked],
         createdAt = row[Users.createdAt].toString(),
-        eventCount = count
+        eventCount = count,
+        avatar = row[Users.avatar]
     )
 }

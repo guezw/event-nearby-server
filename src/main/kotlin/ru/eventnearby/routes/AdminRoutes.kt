@@ -49,10 +49,10 @@ fun Route.adminRoutes() {
             val rows = transaction {
                 Events.selectAll().where {
                     (if (status != null && status in EVENT_STATUSES) Events.status eq status else Op.TRUE) and
-                        (if (categoryId != null) Events.categoryId eq categoryId else Op.TRUE) and
-                        (if (query.length >= 2)
-                            (Events.title like "%$query%") or (Events.description like "%$query%")
-                        else Op.TRUE)
+                            (if (categoryId != null) Events.categoryId eq categoryId else Op.TRUE) and
+                            (if (query.length >= 2)
+                                (Events.title like "%$query%") or (Events.description like "%$query%")
+                            else Op.TRUE)
                 }.orderBy(Events.createdAt to SortOrder.DESC).toList()
             }
             call.respond(rows.toEventDtos(current))
@@ -78,10 +78,17 @@ fun Route.adminRoutes() {
                 Events.selectAll().where { Events.id eq id }.singleOrNull()
             } ?: throw ApiException(HttpStatusCode.NotFound, "Событие не найдено")
 
+            // DELETED ставится только автором при удалении своего события.
+            // Администратор скрывает через HIDDEN, поэтому этот путь его не касается
             if (row[Events.status] == Status.DELETED.name) {
-                throw ApiException(HttpStatusCode.Conflict, "Событие удалено автором")
+                throw ApiException(
+                    HttpStatusCode.Conflict,
+                    "Событие удалено автором безвозвратно — восстановить его нельзя"
+                )
             }
-            if (newStatus == Status.ACTIVE.name && row[Events.expiresAt].isBefore(java.time.Instant.now())) {
+            if (newStatus == Status.ACTIVE.name &&
+                row[Events.expiresAt].isBefore(java.time.Instant.now())
+            ) {
                 throw ApiException(
                     HttpStatusCode.Conflict,
                     "Срок актуальности истёк, восстановить событие нельзя"
@@ -91,10 +98,14 @@ fun Route.adminRoutes() {
             transaction {
                 Events.update({ Events.id eq id }) {
                     it[status] = newStatus
-                    it[moderationReason] = if (newStatus == Status.HIDDEN.name) body.reason?.trim() else null
+                    it[moderationReason] =
+                        if (newStatus == Status.HIDDEN.name) body.reason?.trim() else null
                 }
             }
-            call.respond(loadEventDto(id, current)!!)
+
+            val dto = loadEventDto(id, current)
+                ?: throw ApiException(HttpStatusCode.NotFound, "Событие не найдено после обновления")
+            call.respond(dto)
         }
 
         get("/reports") {

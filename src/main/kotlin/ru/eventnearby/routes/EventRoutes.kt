@@ -195,10 +195,26 @@ fun Route.eventRoutes() {
 
             current.requireAuthorOrAdmin(row, Events.authorId)
 
+            // Автор удаляет своё событие безвозвратно.
+            // Администратор чужое событие не удаляет, а скрывает:
+            // DELETED означает решение автора и обратной силы не имеет
+            val isAuthor = row[Events.authorId] == current.id
+
             transaction {
-                Events.update({ Events.id eq id }) { it[status] = Status.DELETED.name }
+                Events.update({ Events.id eq id }) {
+                    if (isAuthor) {
+                        it[status] = Status.DELETED.name
+                    } else {
+                        it[status] = Status.HIDDEN.name
+                        it[moderationReason] = "Скрыто администратором"
+                    }
+                }
             }
-            call.respond(HttpStatusCode.OK, mapOf("status" to "DELETED"))
+
+            call.respond(
+                HttpStatusCode.OK,
+                mapOf("status" to if (isAuthor) Status.DELETED.name else Status.HIDDEN.name)
+            )
         }
     }
 }
