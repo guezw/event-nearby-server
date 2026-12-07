@@ -18,6 +18,7 @@ import org.jetbrains.exposed.sql.update
 import ru.eventnearby.db.Events
 import ru.eventnearby.db.Reports
 import ru.eventnearby.db.Users
+import ru.eventnearby.dto.BlockUserResponse
 import ru.eventnearby.model.AdminUserDto
 import ru.eventnearby.model.BlockUserRequest
 import ru.eventnearby.model.ReportDto
@@ -200,7 +201,7 @@ fun Route.adminRoutes() {
             transaction {
                 Users.update({ Users.id eq id }) { it[isBlocked] = body.blocked }
             }
-            call.respond(HttpStatusCode.OK, mapOf("id" to id, "isBlocked" to body.blocked))
+            call.respond(HttpStatusCode.OK, BlockUserResponse(id = id, isBlocked = body.blocked))
         }
     }
 }

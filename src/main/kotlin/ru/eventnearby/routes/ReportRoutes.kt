@@ -6,13 +6,13 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
-import io.ktor.server.routing.route
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
 import ru.eventnearby.db.Events
 import ru.eventnearby.db.Reports
+import ru.eventnearby.dto.ReportCreatedResponse
 import ru.eventnearby.model.CreateReportRequest
 import ru.eventnearby.model.ReportReason
 import ru.eventnearby.model.ReportStatus
@@ -67,6 +67,8 @@ fun Route.reportRoutes() {
             stmt[Reports.id]
         }
 
-        call.respond(HttpStatusCode.Created, mapOf("id" to id, "status" to ReportStatus.NEW.name))
-    }
+        call.respond(
+            HttpStatusCode.Created,
+            ReportCreatedResponse(id = id, status = ReportStatus.NEW.name)
+        )    }
 }
